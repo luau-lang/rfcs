@@ -102,9 +102,10 @@ To define a value with an upwards bound, you must include the second parameter a
 type foo<T, K> = buffer<T, K> -- buffer size is inclusive; { T ... K }
 type bar = buffer<4, 16> -- buffer size is inclusive; { 4, 5, 6, ... 14, 15, 16 }
 
-type turn = buffer<0, 0x40000000> -- buffer size is inclusive; { 0, 1, 2, ... 1 GiB }
+type turn = buffer<0, 0x40000000> -- buffer size is inclusive; { 0, 1, 2, ... 1024 MB }
 ```
 
+Minimums and maximums must both be positive integers, and cannot exceed 1024 MB.
 buffer of size zero will be permitted, for testing edge cases, empty payloads, sentinel values, etc.
 
 ### Parser & type solver
@@ -131,7 +132,7 @@ type foo = buffer<4> -- buffer of size 4.
 
 This implementation is heavily backed by the number singletons RFC (#203) for all usage with generics, including clamped range bounds. 
 The type solver cannot efficiently infer the minimum size of a generic at compile-time.
-There must be constraints for valid buffer size literals, such as the size being more than or equal to zero, less than or equal to 1 GiB, no fractional numbers.
+There must be constraints for valid buffer size literals, such as the size being more than or equal to zero, less than or equal to 1 MB, no fractional numbers.
 There will have to be updates to the current ``buffer`` library, updating the type definition for each method.
 
 ## Alternatives
