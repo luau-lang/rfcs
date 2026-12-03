@@ -35,7 +35,9 @@ Additionally, custom `__tostring` implementations are user-defined code and may 
 
 ## Design
 
-A new function, `rawtostring(obj: any): string`, will be added to the standard library. This function will behave almost identically to `tostring`, with the only difference being that it will not invoke the `__tostring` metamethod.
+A new function, `rawtostring(obj: any): string`, will be added to the standard library. This function will behave almost identically to `tostring`, with the only differences being that it will not invoke the `__tostring` metamethod and that it will error on userdata created by the host environment. This is to prevent bypassing the embedder's decision to conceal the identity of host userdata.
+
+Proxy userdata, such as userdata created through `newproxy`, will be supported and will not cause an error.
 
 ## Drawbacks
 
