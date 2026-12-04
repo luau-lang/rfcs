@@ -69,7 +69,7 @@ Parser changes will still be rejected if they are completely ambiguous.
 
 To open an RFC, a Pull Request must be opened which creates a new Markdown file in the `docs/` folder. The RFCs should follow the template `TEMPLATE.md`, and should have a file name that is a short human readable description of the feature (using lowercase alphanumeric characters and dashes only). They should use the general area of the RFC as a prefix, e.g. `syntax-generic-functions.md` or `function-debug-info.md`.
 
-RFCs follow an explicit set of stages heavily inspired by the [TC39 process for evolving ECMAScript (JavaScript)](https://tc39.es/process-document/). Unless otherwise specified, decisions referenced in this document can only be made by consensus amongst the “Luau reviewers”, which is the set of people who are members of the [luau-reviewer GitHub team](https://github.com/orgs/luau-lang/teams/luau-reviewer).
+RFCs follow an explicit set of stages heavily inspired by the [TC39 process for evolving ECMAScript (JavaScript)](https://tc39.es/process-document/). Unless otherwise specified, decisions referenced in this document can only be made by consensus amongst the "Luau reviewers;" membership to be publicized, but for now any GitHub user that has a `Member` tag is counted among this group.
 
 ### (1) Proposal
 
@@ -135,8 +135,8 @@ Once in a blue moon, Luau reviewers may decide to release an "anti-RFC." This is
 
 These are like RFCs in that they are technical documents, but otherwise:
 
-1. They are only authored by Luau reviewers (anti-RFCs from non-reviewers will not be accepted);
-1. They follow an expedited process (essentially just proposal and stable, per the above);
+1. They are only authored by Luau reviewers, anti-RFCs from non-reviewers will not be accepted:
+1. They follow an expedited process, essentially just proposal and stable, per the above;
 1. They follow a different format:
 
 ```markdown
@@ -152,3 +152,5 @@ Details as to why the feature will not be added.
 
 Any reasons that this decision may be revisited, to allow for the anti-RFC to be responded to with an anti-anti-RFC.
 ```
+
+Anti-RFCs are a powerful tool given they can be used to shut down discussion. Even opening an anti-RFC is a statement about what should and should not be discussed in terms of Luau's language design. We believe that only Luau reviewers have sufficient context and authority to set the agenda for anti-RFCs to maintain a respectful and productive language design environment.
