@@ -79,10 +79,7 @@ local (return1A, return1B), return2, (return3), (return4A, reutrn4B) = (ABC())
 
 Table assignment could benefit from this in two ways. Once for individual field declarations:
 ```luau
--- table member assignment is also supported by grouped variables
 local t
-
-t.a, t.b, t.c = ABC() -- creates {a = a, b = b, c = c}
 
 (t.1a, t.2a), t.b, (t.c) = ABC() -- creates {a1 = a, a2 = a, b = b, c = c}
 ```
@@ -90,7 +87,7 @@ t.a, t.b, t.c = ABC() -- creates {a = a, b = b, c = c}
 And again for full-on table construction:
 ```luau
 local table = { (a, b, c) = 10 }
--- versus
+-- is the same as...
 local table = { a = 10, b = 10, c = 10 }
 ```
 Defining them in types would work very similarly, with any keyword prefixes staying outside the parentheses:
@@ -146,21 +143,21 @@ end
 Of course, there is always the option to do nothing and maintain the status quo. Making the factory function in the motivation isn't hard, and while it is frustrating and annoying to manually type out every value, it is only mildly so, and only occasionally when someone might need to use a feature like this in their code.
 
 Instead of using parentheses, using brackets was another real contender for the syntax instead:
-``luau
+```luau
 local [a, b, c]: vector = vector.create(0, 0, 0)
 ```
 It is mainly because using brackets could allow for mass table assignment to also enjoy more syntax sugar:
 ```luau
-table[a, b, c, d]: number = 10
+t[a, b, c, d]: number = 10
 -- the same as:
 type tableNum = {a: number, b: number, c: number, d: number}
-table: tableNum = {a = 10, b = 10, c = 10, d = 10}
+t: tableNum = {a = 10, b = 10, c = 10, d = 10}
 ```
 However, it somewhat implied that this would be allowed too:
 ```luau
-print(table[a, b, c, d])
+print(t[a, b, c, d])
 ```
-Worse, it also left some confusing questions about what types would look like, as [] on the left-hand side for types already means something else:
+Worse, it also left some confusing questions about what types would look like, as `[]` on the left-hand side for types already means something else:
 ```luau
 type ambiguous = {[a]: number} 
 -- does this mean it's a table with a number field called "a", or 
