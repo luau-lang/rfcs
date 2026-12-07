@@ -580,6 +580,19 @@ To allow subclasses to override methods and have them typecheck, we add a specia
 
 We acknowledge the lack of a `self` type, which is necessary for methods that need to refer to the current class type even for subclasses. (eg to write a `function clone(self): self ... end`)  This can be proposed in another RFC.
 
+### Explicitly overridden methods with `@override`
+
+The `@override` attribute is introduced for use on class methods exclusively. This attribute indicates that a method is intended to override an inherited method. The attribute is optional; methods can still override inherited methods without it.
+
+When a method is given `@override`, its class must inherit a method with the same name. This is enforced at runtime and validated in type checking on classes that extend a statically known superclass.
+
+`@override` cannot be used with the following:
+- Regular functions
+- Private methods (Of course, private methods are inacessible to subclasses, and therefore cannot be overridden by them.)
+- `__init` (Constructors follow separate inheritance rules and are not inherited as ordinary methods.)
+- `__eq`, `__lt`, and `__le` (Overriding comparison metamethods is disallowed.)
+- Classes without a superclass (There are no inherited methods to override.)
+
 ### Drawbacks
 
 We introduce even more keywords: `open` and `extends`.
