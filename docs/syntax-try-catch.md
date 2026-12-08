@@ -102,6 +102,8 @@ exp  ::= ... | 'try' exp 'catch' Name 'then' exp
 stat ::= ... | 'try' block 'catch' Name 'then' block 'end'
 ```
 
+The name after `catch` is a plain `Name` and can't have a type annotation (`catch err: string then` is a syntax error). The bound error is always `unknown` (see [Type system](#type-system)) and can be refined with `typeof`.
+
 ### Semantics
 
 * `try` catches the same errors `pcall` does
@@ -114,7 +116,8 @@ local b = try t.field catch e then 0         -- b is 0, indexing nil raised an e
 ```
 
 * Like `pcall`, code inside `try` can also yield  
-* In the block form, locals from the `try` block aren’t visible in the `catch` block. `return` , `break`, and `continue` work as in a `do` block, and assignments to globals and outer locals work
+* Closing a coroutine with `coroutine.close` while it's suspended inside a `try` doesn't run the `catch`. Closing a coroutine isn't an error.
+* In the block form, locals from the `try` block aren’t visible in the `catch` block. `return`, `break`, and `continue` work as in a `do` block, and assignments to globals and outer locals work.
 
 ```lua
 local result
@@ -134,6 +137,12 @@ for _, item in items do
 end
 ```
 
+* In the expression form, both the `try` operand and the `catch` expression are truncated to a single value, the same as if-then-else expressions. In the block form, `return f()` returns all of `f`'s values as usual.
+
+```lua
+local a, b = try f() catch e then g()  -- b is always nil
+```
+
 * The catch expression or block is only evaluated if an error is caught in the try expression or block, and errors raised inside it propagate normally
 
 ```lua
@@ -141,7 +150,7 @@ local d = try load() catch err then fallback()     -- fallback() only runs if lo
 local e = try load() catch err then error(`{err}`) -- stringify and propagate err
 ```
 
-* If an `error()` call is caught by `catch`, its argument is bound to the name which comes after it, so tables and other values can be rethrown with `error(err`. The name is visible only in the `catch` part. The bound value is the same one `pcall` would return, so string errors include the same position information (e.g. `script:12: message`).
+* If an `error()` call is caught by `catch`, its argument is bound to the name which comes after it, so tables and other values can be rethrown with `error(err)`. The name is visible only in the `catch` part. The bound value is the same one `pcall` would return, so string errors include the same position information (e.g. `script:12: message`).
 
 ```lua
 try 
@@ -152,18 +161,20 @@ catch err then
 end
 ```
 
+* Errors caught by `try` are handled errors, the same as errors caught by `pcall`. Debuggers and tools that tell handled and unhandled errors apart (for example "break on unhandled errors") treat them the way they treat errors caught by `pcall`.
+
 ### Type system
 
 * `try x catch e then f` has type `T | U` where `T` is the type of `x` and `U` is the type of `f`  
 * The bound error has type `unknown`. Any operation inside the `try`, including calls into other functions, metamethods, and host functions, can raise an error of any type, so it can’t be narrowed in general. It could be refined with `typeof` like any other `unknown` value.  
-* Inside a try catch block, any expression or statement that could raise an exception is treated as a control flow edge from that point to the catch block, for example:
+* Inside a try catch block, any expression or statement that could raise an error is treated as a control flow edge from that point to the catch block, for example:
 
 ```lua
 local function getinventory(): { [string]: Item }
     -- ...
 end
 
-local checkitems(_: { [string]: Item })
+local function checkitems(_: { [string]: Item })
     -- ...
 end
 
@@ -194,19 +205,29 @@ end
 
 ### Parsing and compatibility
 
-* `try` and `catch` are contextual keywords, like `continue` and `const`, so existing identifiers with those names still work as previously expected  
-* In the expression form, `try` followed by `(`, `{`, `"`, `'`, `` ` ``, or `-` is potentially ambiguous with function calls and subtraction. Since `catch` is required, we can resolve this by checking whether `catch <name> then` follows the operand, which never happens in existing code. The parser checkpoints at `try` and, if no `catch` follows, rewinds and parses a function call or subtraction as before. This preserves backwards compatibility, and lets the operand start with any token:
+* `try` and `catch` are contextual keywords, like `continue` and `const`, so existing identifiers with those names still work as previously expected.
+* In the expression form, `try` followed by `(`, `{`, `"`, `'`, `` ` ``, or `-` is potentially ambiguous with function calls and subtraction. Since `catch` is required, we can resolve this by checking whether `catch <name> then` follows the operand, which never happens in existing code. The parser checkpoints at `try` and, if no `catch` follows, rewinds and parses a function call or subtraction as before. This preserves backwards compatibility, and lets the operand start with any token. The parser also shouldn't retry a position it has already rewound from, so nested input like `try(try(try(x)))` still parses in linear time.
 
 ```
 local some = try { result = someThingThatCanFail(), requestId = nextId() } catch _ then table.clone(default)
 local hash = try `{getHashPortionThatCanFail()}:{nextId()}` catch _ then defaultHash
 ```
 
-* In the block form, a statement starting with `try` is only valid today as a function call or assignment. If `try` is followed by `(`, `[`, `.`, `:`, `{`, a string, `=`, `,`, or a compound assignment operator, we parse it as before. In all other cases, we parse a `try` block. The cost is that the first statement in a `try` block can't start with `(`, which can be worked around by wrapping it in `do ... end`
+* In the block form, a statement starting with `try` is only valid today as a function call or assignment. If `try` is followed by `(`, `[`, `.`, `:`, `{`, a string, `=`, `,`, or a compound assignment operator, we parse it as before. In all other cases, we parse a `try` block. The cost is that the first statement in a `try` block can't start with `(`, which can be worked around by wrapping it in `do ... end`.
+* Inside a `try` block, a statement starting with `catch` followed by a name ends the `try` block. Otherwise `catch` is parsed as an ordinary identifier, so `catch(x)`, `catch.y = 1`, and `catch = 1` work as before. `catch <name>` is never valid code today, so this is backwards compatible.
+
+```lua
+try
+    catch(x)        -- call to a function named `catch`
+    catch.y = 1     -- assignment to a field of `catch`
+catch err then      -- ends the try block
+    print(err)
+end
+```
 
 ## Drawbacks
 
-* `try` catches every error, so it will catch all errors and can’t tell an expected failure from a mistake
+* `try` catches every error, so it can’t tell an expected failure from a mistake.
 
 ```lua
   local function takeDamage()
@@ -215,12 +236,12 @@ local hash = try `{getHashPortionThatCanFail()}:{nextId()}` catch _ then default
       return h.Health
   end
 
-  local health = try takeDamage()
+  local health = try takeDamage() catch _ then nil
 ```
 
-`health` is `nil` whether `takeDamage` failed for an expected reason or `Helth` is a typo (a bug). The typechecker and lint can help in typed code (i.e. strict mode), and the block form can allow users to inspect the error and rethrow based on specific errors, which is the same tradeoff `pcall` has today.
+`health` is `nil` whether `takeDamage` failed for an expected reason or `Helth` is a typo (a bug). The type checker and lint can help in typed code (i.e. strict mode), and the block form can allow users to inspect the error and rethrow based on specific errors, which is the same tradeoff `pcall` has today.
 
-* `try` is a valid identifier today. It is a contextual keyword to avoid breaking existing code, so `try (x)`, `try { ... }`, `try “s”`, and `try -x` keep their current meaning.
+* `try` is a valid identifier today. It is a contextual keyword to avoid breaking existing code, so `try (x)`, `try { ... }`, `try "s"`, and `try -x` keep their current meaning.
 
 ## Alternatives
 
@@ -228,6 +249,6 @@ local hash = try `{getHashPortionThatCanFail()}:{nextId()}` catch _ then default
 
 ## Prior Art 
 
-* Javascript, Java, C\#, Python, PHP all have `try` / `catch` as statements with a bounded error, and usually `finally`  
-* Kotlin and Scala have `try` as an expression: `val x = try { parse(s) } catch (e: Exception) { null }`  
-* Swift has a `do { try f() } catch { ... }` block that binds the error to an implicit `error`, and `try?` to turn an error into `nil` (`let x = try? foo()`)
+* JavaScript, Java, C#, Python, and PHP all have `try` / `catch` as statements with a bound error, and usually `finally`.
+* Kotlin and Scala have `try` as an expression: `val x = try { parse(s) } catch (e: Exception) { null }`.
+* Swift has a `do { try f() } catch { ... }` block that binds the error to an implicit `error`, and `try?` to turn an error into `nil` (`let x = try? foo()`).
