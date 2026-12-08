@@ -63,6 +63,8 @@ Only `<`, `<=`, `>`, and `>=` participate in chaining. The grouping of expressio
 
 Chaining introduces evaluation rules that readers and language tooling must understand. Long chains, particularly those with mixed directions, may be harder to read.
 
+`a < b < c`  is valid syntax in Luau today, thus, this would technically, potentially, modify how existing programs are parsed. However, there is not a significant concern as such an expression is not possible to execute without raising a runtime exception, when it is reached, with the current rules.
+
 ## Alternatives
 - Restrict chains to a consistent direction. This would exclude expressions such as `a < b > c`, despite their meaning following the same pairwise rule.
 
