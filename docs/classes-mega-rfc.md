@@ -118,14 +118,16 @@ We introduce a new global library `class`.  Its contents are
 
 ```luau
 local class: {
-    isa: (o: object, C: class) -> boolean,
-    classof: (o: object) -> class?,
+    is: (o: unknown, c: class) -> boolean,
+    of: (o: unknown) -> class?,
 }
 ```
 
 This library also serves as an obvious extension point for future features like reflection.
 
-The function `class.isa(o, Class)` returns `true` if the object `o` is an instance of `Class`.  At runtime, it raises an exception if the second argument is not a class object.  If the first argument is not a class instance, `class.isa` returns false.  (eg `class.isa(5, MyClass)`)
+The function `class.is(o, c)` returns `true` if the object `o` is an instance of the class `c`.  At runtime, it raises an exception if the second argument is not a class object.  If the first argument is not a class instance, `class.is` returns false.  (eg `class.is(5, MyClass)`)
+
+The function `class.of(o)` returns the most specific `class` object corresponding to the dynamic type of the object `o`. If `o` is not an `object`, `class.of(o)` returns `nil`.
 
 ### Type System
 
@@ -150,11 +152,11 @@ local class Point
 end
 ```
 
-The `class.isa` function participates in refinement:
+The `class.is` function participates in refinement:
 
 ```luau
 function foo(p: unknown)
-    if class.isa(p, Point) then
+    if class.is(p, Point) then
         return { p.x, p.y } -- no error here
     end
 end
@@ -268,7 +270,7 @@ do
     class Turtle
     end
 
-    assert(class.isa(turtle, Turtle)) -- ??
+    assert(class.is(turtle, Turtle)) -- ??
 end
 ```
 
@@ -481,18 +483,18 @@ Developers are advised to order their class declarations accordingly.  We will l
 
 ### Library Changes
 
-The `class` library's `isinstance` member will support subclasses.
+The `class` library's `is` member will support subclasses.
 
 ```luau
-class.isinstance(cat, Cat) -- true
-class.isinstance(cat, Animal) -- true
+class.is(cat, Cat) -- true
+class.is(cat, Animal) -- true
 ```
 
-Notably, refinements triggered by `class.isinstance` say a little bit more with inheritance into the mix: When the refinement is negated, we will sometimes infer some types that are a bit more interesting than expected:
+Notably, refinements triggered by `class.is` say a little bit more with inheritance into the mix: When the refinement is negated, we will sometimes infer some types that are a bit more interesting than expected:
 
 ```luau
 function foo(a: Animal)
-    if class.isinstance(a, Cat)
+    if class.is(a, Cat)
         -- a : Cat
     else
         -- a : Animal & ~Cat
@@ -500,11 +502,11 @@ function foo(a: Animal)
 end
 ```
 
-The `class` library's `classof` member will return the most specific class object that corresponds to the passed object's dynamic type:
+The `class` library's `of` member will return the most specific class object that corresponds to the passed object's dynamic type:
 
 ```luau
 function get_class(a: Animal)
-    return class.classof(a)
+    return class.of(a)
 end
 
 get_class(Cat {...}) -- returns Cat
