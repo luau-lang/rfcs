@@ -77,7 +77,9 @@ f = 1 -- illegal
 ```
 
 ### Desugared Form
-Exporting variables desugars into assigning keys to a table that is then frozen and returned once the module scope ends. Desugared examples are purely illustrative, as the compiler is free to optimize and restructure table construction internally.
+Exporting variables desugars into assigning keys to a table that is then frozen and returned once the module scope ends. A module with exported variables or functions is guaranteed to return a frozen table, so `table.isfrozen` is true for the result of `require`.
+
+Desugared examples are purely illustrative, as the compiler is free to optimize and restructure table construction internally. Their use of `table.freeze` does not guarantee that the compiler emits a `table.freeze` call.
 
 ```luau
 export local a = 1
@@ -124,7 +126,7 @@ end
 return table.freeze(_EXP)
 ```
 
-Once the module ends and the export table is frozen, subsequent reassignments will throw a runtime error, analogous to reassigning keys to a frozen table.
+Once the module ends and the export table is frozen, subsequent reassignments are guaranteed to throw a runtime error, analogous to reassigning keys to a frozen table. Any optimization that keeps exported variables as locals must preserve this behavior.
 
 ```luau
 export local counter = 0
