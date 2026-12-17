@@ -74,7 +74,7 @@ end
 ## Design
 
 As a solution to these issues a new userdata called `typemetadata` will be added to UDTFs, which works as a pointer
-for a types metadata that can be passed around to other types.
+for a types metadata that can be passed around to other types:
 
 ```luau
 -- these types will be added as types that can be used inside of type functions, similar to the type `type` for type
