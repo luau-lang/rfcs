@@ -1,4 +1,4 @@
-# Metadata support for User Defined Type Functions
+# Support for Type Metadata in User Defined Type Functions
 
 ## Summary
 
