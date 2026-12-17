@@ -96,6 +96,16 @@ type typeattributes = {
 }
 
 type function attributeparameters(attribute: type): type
+	if attribute == types.string then		
+		return types.newtable(nil, {
+			writeresult = typeattributeparameter,
+			readresult = typeattributeparameter,
+			index = types.unionof(types.number, types.string),
+		})
+	elseif not attribute:issubtypeof(types.string) then
+		error("attribute is not a string or a string singleton")
+	end		
+	
 	local parameters = typeattributes:readproperty(attribute)
 	return parameters:components()[1]
 end
@@ -181,15 +191,14 @@ local name = evil_scary_black_cat.name
 
 ### Internal changes to type metadata locations
 
-This RFC changes how Luau stores the locations of metadata for types and their properties, so that they can also keep
-up to 255 locations of where type functions changed their metadata, a limit developers are unlikely to ever hit,
-and going past it errors.
+This RFC changes how Luau stores the locations of metadata for types & their properties, so that they can also keep
+up to 255 locations of where type functions changed their metadata, a limit developers are unlikely to ever hit.
 With this change metadata locations are split into 2 kinds:
 
 * **Primary**: Where the type or property was defined (current behavior). Types made by UDTFs use the definition of
-  the type function being called instead.
+  the UDTF being called instead.
 * **Secondary**: Added by each call of `:setdocumentation()`, `:appenddocumentation()` or `:setattribute()`, and for
-  attributes `:setattributes()` changes, storing where it was called within the type function, where the type
+  attributes `:setattributes()` changes, storing where it was called within the UDTF, where the type
   function itself was called, and either the `documentation` string or the name of the attribute.
 
 `setdocumentation()` clears the primary location and every secondary location with a documentation string before
