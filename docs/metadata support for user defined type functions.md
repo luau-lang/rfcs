@@ -101,105 +101,14 @@ type function attributeparameters(attribute: type): type
 end
 ```
 
-<table>
-<tr>
-<th width="15%">Method</th>
-<th width="45%">Signature</th>
-<th width="40%">Description</th>
-</tr>
-<tr>
-<td><code>attribute</code></td>
-<td>
-
-```luau
-<A>(attribute: A) -> index<typeattributes, A>?
-```
-
-</td>
-<td>
-
-returns a copy of the parameters for the `attribute`; returns `nil` if the metadata doesn't have the attribute.
-
-</td>
-</tr>
-<tr>
-<td><code>attributes</code></td>
-<td>
-
-```luau
-() -> typeattributes
-```
-
-</td>
-<td>
-
-returns the attributes for the metadata as a type attributes table.
-
-</td>
-</tr>
-<tr>
-<td><code>setattribute</code></td>
-<td>
-
-```luau
-<A>(attribute: A, parameters: attributeparameters<A>) -> ()
-```
-
-</td>
-<td>
-
-sets the given attribute with the provided `parameters`
-
-</td>
-</tr>
-<tr>
-<td><code>setattributes</code></td>
-<td>
-
-```luau
-(attributes: typeattributes?) -> ()
-```
-
-</td>
-<td>
-
-replaces the attributes on the metadata with the given `attributes`; if `attributes` is nil, removes every
-attribute from the metadata.
-
-</td>
-</tr>
-<tr>
-<td><code>setdocumentation</code></td>
-<td>
-
-```luau
-(documentation: string) -> ()
-```
-
-</td>
-<td>
-
-sets the documentation on the metadata to the provided `documentation` string, clearing the existing
-documentation on the metadata.
-
-</td>
-</tr>
-<tr>
-<td><code>appenddocumentation</code></td>
-<td>
-
-```luau
-(mode: "before" | "after", documentation: string) -> ()
-```
-
-</td>
-<td>
-
-appends the `documentation` string to either before or after the existing documentation.
-
-</td>
-</tr>
-</table>
+| Instance Methods | Return Type | Description |
+| ------------- | ------------- | ------------- |
+| `attribute<A>(attribute: A)` | `index<typeattributes, A>?` | returns a copy of the parameters for the `attribute`; returns `nil` if the metadata doesn't have the attribute |
+| `attributes()` | `typeattributes` | returns the attributes for the metadata as a type attributes table |
+| `setattribute<A>(attribute: A, parameters: attributeparameters<A>)` | `()` | sets the given attribute with the provided `parameters` |
+| `setattributes(attributes: typeattributes?)` | `()` | replaces the attributes on the metadata with the given `attributes`; if `attributes` is nil, removes every attribute from the metadata |
+| `setdocumentation(documentation: string)` | `()` | sets the documentation on the metadata to the provided `documentation` string, clearing the existing documentation on the metadata |
+| `appenddocumentation(mode: "before" \| "after", documentation: string)` | `()` | appends the `documentation` string to either before or after the existing documentation |
 
 There is one caveat with how type instances interact with `typemetadata` though; which is that metadata is stripped
 automatically on types a UDTF is given from outside of the TypeFunctionRuntime when a type is mutated. The
