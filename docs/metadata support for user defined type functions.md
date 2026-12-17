@@ -2,7 +2,7 @@
 
 ## Summary
 
-Describes how type functions interact with the metadata that types have, i.e. documentation & deprecation data.\
+Adds `typemetadata` a new userdata in the UDTF runtime for interacting with the metadata that types have, i.e. documentation & attributes.\
 (Note: This RFC uses `---` to indicate documentation comments, which isn't official Luau syntax but is used by
 luau-lsp)
 
@@ -27,9 +27,8 @@ local cat: noop<Cat> = nil :: any
 local name = cat.name
 ```
 
-For example a `Partial` type function is a good example of a type function that would benefit from allowing
-documentation to be kept. As it's not changing its input type in anyway that should invalidate the documentation
-within the type:
+For example, a `Partial` type function would benefit from allowing documentation to be kept, as it doesn't change
+its input type in any way that should invalidate the documentation within the type:
 
 ```luau
 type function Partial(t: type): type
@@ -50,7 +49,7 @@ end
 However even if type functions were to just pass through documentation, cases like making a properties table from a
 Roblox Instance wouldn't benefit as they're making a whole new type. As cases like this in an ideal world should be
 able to copy the documentation that the Roblox Instance has onto the newly made properties table. UDTFs like these
-are commonly used in UI-Frameworks like [vide](./extern-code-examples/ui-framework-vide.luau) &
+are commonly used in UI Frameworks like [vide](./extern-code-examples/ui-framework-vide.luau) &
 [fluid](./extern-code-examples/ui-framework-fluid.luau).
 
 ```luau
@@ -113,13 +112,13 @@ end
 <td>
 
 ```luau
-(attribute: string) -> { [string]: typeattributeparameter }
+<A>(attribute: A) -> index<typeattributes, A>?
 ```
 
 </td>
 <td>
 
-returns a copy of the parameters for the `attribute`.
+returns a copy of the parameters for the `attribute`; returns `nil` if the metadata doesn't have the attribute.
 
 </td>
 </tr>
@@ -207,7 +206,7 @@ automatically on types a UDTF is given from outside of the TypeFunctionRuntime w
 stripping doesn't occur for the whole type, so say if only a property is modified then only that property's
 documentation is stripped. This is because UDTFs do not know the context of the documentation on types that
 are made outside of UDTFs, so a UDTF can modify the type that the documentation is describing in
-such a way that it no-longer makes sense:
+such a way that it no longer makes sense:
 
 ```luau
 type Cat = {
@@ -256,7 +255,7 @@ local name = evil_scary_black_cat.name
 | Instance Methods | Return Type | Description |
 | ------------- | ------------- | ------------- |
 | `setmetadata(metadata: typemetadata?)` | `()` | sets the table's metadata to `metadata`; if `metadata` is nil, clears the table's metadata; errors if called on an alias type |
-| `propertymetadata(key: type)` | `typemetadata?` | returns the metadata for the property; if the key does not exist, returns nil; if called on an alias type the returned `typemetadata` is immutable |
+| `propertymetadata(key: type)` | `typemetadata?` | returns the metadata for the property; if the key does not exist or has no metadata, returns nil; if called on an alias type the returned `typemetadata` is immutable |
 | `setpropertymetadata(key: type, metadata: typemetadata?)` | `()` | sets the metadata of the property to `metadata`; if `metadata` is nil, clears the property's metadata; errors if the key does not exist or if called on an alias type |
 
 #### Function `type` instance
@@ -303,7 +302,7 @@ This change is intended for better debugging by allowing developers to see the c
 
 ## Future Work
 
-Allow for `typemetadata` on string singletons and unions for string enums, although this depends on these types
+Allow for `typemetadata` on string singletons and unions for string enums, although this depends on those types
 gaining the ability to have a documentation location if the developer experience is to be nice:
 
 ```luau
