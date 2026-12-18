@@ -111,7 +111,9 @@ type function attributeparameters(attribute: type): type
 end
 ```
 
-| Instance Methods | Return Type | Description |
+#### `typemetadata`
+
+| Method | Return Type | Description |
 | ------------- | ------------- | ------------- |
 | `attribute<A>(attribute: A)` | `index<typeattributes, A>?` | returns a copy of the parameters for the `attribute`; returns `nil` if the metadata doesn't have the attribute |
 | `attributes()` | `typeattributes` | returns the attributes for the metadata as a type attributes table |
