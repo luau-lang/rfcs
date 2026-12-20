@@ -35,9 +35,9 @@ if enabled == nil then
     enabled = true
 end
 ```
-This is much more verbose and can get needlessly repetitive when many arguments must be conditionally initialized.
+This is much more verbose and can get needlessly repetitive when many arguments must be conditionally reassigned.
 
-Similar checks are also needed when conditionally initializing variables and table fields:
+Similar checks are also needed when conditionally reassigning table fields:
 ```luau
 if config.enabled == nil then
     config.enabled = true
