@@ -44,7 +44,7 @@ if config.enabled == nil then
 end
 ```
 
-These patterns are common when handling optional arguments or configuration values. Providing dedicated `nil`-coalescing operators would make these operations more concise while preserving the distinction between `nil` and other values.
+These patterns are common when handling optional arguments or `nil`-conditional reassignments. Providing dedicated `nil`-coalescing operators would make these operations more concise while preserving the distinction between `nil` and other values.
 
 ## Design
 
