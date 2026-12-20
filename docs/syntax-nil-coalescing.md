@@ -27,7 +27,7 @@ function f(enabled: boolean?)
     enabled = enabled or true
 end
 ```
-If `enabled` was `false` prior to being reassigned, this expression evaluates to `true` even though the user intended it to be `false` in the design, hence the subtle bug.
+If `enabled` was `false` prior to being reassigned, this expression evaluates to `true` even though the user intended that `false` remain the value in this scenario, hence the subtle bug.
 
 When only `nil` should trigger the fallback, an explicit check is required:
 ```luau
