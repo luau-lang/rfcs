@@ -92,6 +92,8 @@ When the target is not `nil`, no assignment is performed. This is important for 
 
 Consequently, `a ?= b` is not equivalent to `a = a ? b`, since the latter always performs an assignment.
 
+Like other compound assignment operators, `?=` is only valid in an assignment statement. In a local declaration such as `local a: number?= nil`, `?` remains part of the type annotation and `=` begins the initializer.
+
 ### Precedence and associativity
 
 The `?` operator is right-associative. Its interaction with `and` and `or` is illustrated below:
