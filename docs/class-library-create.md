@@ -28,7 +28,7 @@ class.create: (name: string, fields: {string}?, methods: {[string]: (...any) -> 
 * The `fields` array only accepts strings as field names.
 * The `methods` is a name to method map which allows the user to define methods for the class.
 * Allowed metamethods can be defined under `methods`, alongside static methods such as `__init()`.
-* `fields` and `methods` do not allow names prefixed with `_`. Fields and methods prefixed with `_` define a private field, which is used by the compiler to access them. And since there is no VM fallback for private field accesses, `class.create` only permits defining public fields for now.
+* `fields` and `methods` do not allow names prefixed with `_`. `_` is used by the compiler to access private fields, and since there is no VM fallback for it, `class.create` only permits defining public fields for now.
 
 ## Drawbacks
 
