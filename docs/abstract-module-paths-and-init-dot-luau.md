@@ -1,5 +1,7 @@
 # Abstract module paths and `init.luau`
 
+**Status**: Implemented
+
 ## Summary
 
 We will redefine `foo/init.luau` to be the contents of the module named foo for
@@ -95,6 +97,7 @@ module.
 
 We propose to alleviate this with a special import alias `@self` that resolves
 to the path to the current module.
+This alias is reserved and cannot be overridden by user-defined alias mappings.
 
 ```lua
 -- package/init.luau
