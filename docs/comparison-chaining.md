@@ -3,7 +3,7 @@
 
 ## Summary
 
-Allowing the `<`, `<=`, `>`, and `>=` operators to be chained successively.
+Allowing the `<`, `<=`, `>`, and `>=` operators to be chained successively in one direction.
 
 ## Motivation
 
@@ -47,11 +47,12 @@ return first() < middle() <= last()
 
 is equivalent to:
 ```luau
+local a = first()
 local b = middle()
-return first() < b and b <= last()
+return a < b and b <= last()
 ```
 
-Mixed directions are allowed: `a < b > c` checks `a < b` followed by `b > c`, reusing the evaluated value of `b`.
+Mixed directions are not allowed: `a < b > c` will produce a parsing error.
 
 Each comparison follows any existing type checking and metamethod rules for its designated operator.
 
@@ -59,15 +60,19 @@ Parentheses preserve explicit grouping. `(a < b) < c` remains a comparison betwe
 
 Only `<`, `<=`, `>`, and `>=` participate in chaining. The grouping of expressions with no parentheses mixing chains with `==` or `~=` isn't backwards compatible (`x == y == z` and `x ~= y ~= z` are technically legal in Luau as of writing this RFC).
 
+A chain may not be combined with `==` or `~=` without parentheses: `a == b < c < d` and `a < b < c == d` produce a parsing error. Expressions with a single relational operator, such as `a == b < c`, are unaffected.
+
 ## Drawbacks
 
-Chaining introduces evaluation rules that readers and language tooling must understand. Long chains, particularly those with mixed directions, may be harder to read.
+Chaining introduces evaluation rules that readers and language tooling must understand. Long chains may be harder to read.
 
 `a < b < c`  is valid syntax in Luau today, thus, this would technically, potentially, modify how existing programs are parsed. However, there is not a significant concern as such an expression is not possible to execute without raising a runtime exception, when it is reached, with the current rules.
 
 ## Alternatives
-- Restrict chains to a consistent direction. This would exclude expressions such as `a < b > c`, despite their meaning following the same pairwise rule.
+Pattern matching can do the same job, but has a much bigger scope than chained comparisons.
 
 ## Prior Art
 
 [Python](https://docs.python.org/3/reference/expressions.html#comparisons) supports comparison chaining with short-circuiting, single evaluation of shared operands, and mixed directions. It also allows equality, identity, and membership operators in chains.
+
+[Julia](https://docs.julialang.org/en/v1/manual/mathematical-operations/) also supports chained comparisons with short-circuiting and single evaluation of shared operands, but lacks support for membership operators or a defined chain order.  
