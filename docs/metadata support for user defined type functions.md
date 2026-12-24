@@ -165,6 +165,8 @@ local name = evil_scary_black_cat.name
 | `metadata(attributes: typeattributes?)` | `typemetadata` | returns a new mutable `typemetadata` with the given `attributes` |
 | `copy(arg: type \| typemetadata)` | `type \| typemetadata` | returns a deep copy of the given `type` or `typemetadata`; if given a `typemetadata` the deep copy will be mutable |
 
+[//]: <> (copy is typed like this because this format cant do overloaded functions that well)
+
 #### `type` Instance
 
 | Instance Methods | Return Type | Description |
