@@ -123,7 +123,7 @@ end
 | `appenddocumentation(mode: "before" \| "after", documentation: string)` | `()` | appends the `documentation` string to either before or after the existing documentation |
 
 There is one caveat with how type instances interact with `typemetadata` though; which is that metadata is stripped
-automatically on types a UDTF is given from outside of the TypeFunctionRuntime when a type is mutated. The
+automatically on types a UDTF is given from outside of the runtime for UDTFs when a type is mutated. The
 stripping doesn't occur for the whole type, so say if only a property is modified then only that property's
 documentation is stripped. This is because UDTFs do not know the context of the documentation on types that
 are made outside of UDTFs, so a UDTF can modify the type that the documentation is describing in
