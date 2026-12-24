@@ -215,14 +215,14 @@ This change is intended for better debugging by allowing developers to see the c
   editing the metadata or passing the metadata around.
 
 * Have `typemetadata:setattribute()` be an overloaded function to match attribute argument syntax, with the type looking like:
-```luau
--- the deprecated attribute only takes in 1 parameter thats a table, but for the sake of an example lets imagine it doesn't
-type setattribute = (<A>(self: typemetadata, attribute: "deprecated", parameters: { reason: string?, use: string? }) -> ())
+	```luau
+	-- the deprecated attribute only takes in 1 parameter thats a table, but for the sake of an example lets imagine it doesn't
+	type setattribute = (<A>(self: typemetadata, attribute: "deprecated", parameters: { reason: string?, use: string? }) -> ())
 											& (<A>(self: typemetadata, attribute: "deprecated", reason: string?, use: string?) -> ())
-```
-Ended up not going with this as it'd be annoying to make work for little benefit, although could be good in the future 
-if there is attributes that types can use that take in more than 1 argument.
-This could also be implemented later, as making `:setattribute()` be an overloaded function shouldn't break backwards compatibility.
+	```
+	Ended up not going with this as it'd be annoying to make work for little benefit, although could be good in the future 
+	if there is attributes that types can use that take in more than 1 argument.
+	This could also be implemented later, as making `:setattribute()` be an overloaded function shouldn't break backwards compatibility.
 
 * Don't change documentation locations, and have a slightly worse developer experience because it's rare a type
   function will ever change documentation.
