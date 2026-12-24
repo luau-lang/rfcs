@@ -220,7 +220,7 @@ This change is intended for better debugging by allowing developers to see the c
 	```luau
 	-- the deprecated attribute only takes in 1 parameter thats a table, but for the sake of an example lets imagine it doesn't
 	type setattribute = (<A>(self: typemetadata, attribute: "deprecated", parameters: { reason: string?, use: string? }) -> ())
-											& (<A>(self: typemetadata, attribute: "deprecated", reason: string?, use: string?) -> ())
+		& (<A>(self: typemetadata, attribute: "deprecated", reason: string?, use: string?) -> ())
 	```
 	Ended up not going with this as it'd be annoying to make work for little benefit, although could be good in the future 
 	if there is attributes that types can use that take in more than 1 argument.
