@@ -119,7 +119,7 @@ We introduce a new global library `class`.  Its contents are
 ```luau
 local class: {
     is: (o: unknown, c: class) -> boolean,
-    of: (o: unknown) -> class?,
+    of: (o: object) -> class,
 }
 ```
 
@@ -127,7 +127,8 @@ This library also serves as an obvious extension point for future features like 
 
 The function `class.is(o, c)` returns `true` if the object `o` is an instance of the class `c`.  At runtime, it raises an exception if the second argument is not a class object.  If the first argument is not a class instance, `class.is` returns false.  (eg `class.is(5, MyClass)`)
 
-The function `class.of(o)` returns the most specific `class` object corresponding to the dynamic type of the object `o`. If `o` is not an `object`, `class.of(o)` returns `nil`.
+The function `class.of(o)` returns the actual runtime class object of the object `o`. If `o` is not an `object` at runtime, an error is thrown.
+The function's return type is `class`, since the exact runtime class cannot generally be determined statically.
 
 ### Type System
 
@@ -502,7 +503,7 @@ function foo(a: Animal)
 end
 ```
 
-The `class` library's `of` member will return the most specific class object that corresponds to the passed object's dynamic type:
+The `class` library's `of` member returns the actual runtime `class` object associated with the passed object.
 
 ```luau
 function get_class(a: Animal)
