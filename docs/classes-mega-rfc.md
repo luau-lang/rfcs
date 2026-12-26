@@ -178,7 +178,7 @@ class Foo
 end
 
 local child = findFirstChildOfClass(Foo)
--- child is inferred as the `object` type `Foo?`
+-- child is inferred as the type `Foo?`
 ```
 
 ### Semantics
