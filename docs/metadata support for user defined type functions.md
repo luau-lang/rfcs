@@ -162,10 +162,12 @@ local name = evil_scary_black_cat.name
 
 | Library Functions | Return Type | Description |
 | ------------- | ------------- | ------------- |
+| `newtable(props: {[type]: type \| { read: type?, write: type? } }?, indexer: { index: type, readresult: type, writeresult: type }?, metatable: type?, metadata: typemetadata?)` | `type` | returns a mutable instance of a table type; the keys of the table's property must be a singleton type; sets the table's metatable if one is provided; sets the type's metadata if `metadata` is provided |
+| `newfunction(parameters: { head: {type}?, tail: type? }, returns: { head: {type}?, tail: type? }, metadata: typemetadata?)` | `type` | returns a mutable instance of a `function` type; sets the type's metadata if `metadata` is provided |
 | `metadata(attributes: typeattributes?)` | `typemetadata` | returns a new mutable `typemetadata` with the given `attributes` |
 | `copy(arg: type \| typemetadata)` | `type \| typemetadata` | returns a deep copy of the given `type` or `typemetadata`; if given a `typemetadata` the deep copy will be mutable |
 
-[//]: <> (copy is typed like this because this format cant do overloaded functions that well)
+(`types.copy` is typed like this because this format can't do overloaded functions that well)
 
 #### `type` Instance
 
