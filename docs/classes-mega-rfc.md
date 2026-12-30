@@ -162,6 +162,25 @@ end
 
 Each class object is a singleton instance of an unnamed type.  If needed in a type context, it is easy to access via `typeof(TheClass)`.  Class object types are all subtypes of the top `class` type.
 
+#### `objectof` type function
+The built-in `objectof<T>` type function retrieves the `object` type associated with a `class` type `T`. The type argument must be `class` or a subtype of `class`. Passing a type that does not satisfy this requirement produces a type error.
+
+When given the broad `class` type, `objectof` returns the broad `object` type.
+
+When given a specific `class` subtype, `objectof` returns the specific `object` subtype associated with the given `class` subtype.
+
+```luau
+function findFirstChildOfClass<T>(class: T): objectof<T>?
+    -- ...
+end
+
+class Foo
+end
+
+local child = findFirstChildOfClass(Foo)
+-- child is inferred as the type `Foo?`
+```
+
 ### Semantics
 Class definitions are Luau statements just like function definitions.
 
