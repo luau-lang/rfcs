@@ -376,9 +376,9 @@ end
 class ChildOne extends Base
     -- OK: This can handle anything Base.method can handle and only returns
     -- things that callers to Base.method are expecting.
-    function method(self, x: number|string?): {x: string}
+    function method(self, x: number|string?): { x: string }
         print(x)
-        return {x="hello"}
+        return { x = "hello" }
     end
 end
 
@@ -813,8 +813,8 @@ class Point3D extends Point2D
     public z: number
 end
 
-local p2 = Point2D { x=3, y=4 }
-local p3 = Point3D { x=1, y=2, z=3 }
+local p2 = Point2D { x = 3, y = 4 }
+local p3 = Point3D { x = 1, y = 2, z = 3 }
 ```
 
 The default constructor is a real constructor and can be explicitly invoked if desired.
@@ -825,7 +825,7 @@ class Point
     public y: number
 
     function reset(self)
-        Point.__init(self, {x=0, y=0})
+        Point.__init(self, { x = 0, y = 0 })
     end
 end
 ```
@@ -1160,7 +1160,7 @@ class ThirdClass -- does not extend BaseClass (yet)
 end
 
 local b = BaseClass(4)
-local third = ThirdClass { x=2 }
+local third = ThirdClass { x = 2 }
 
 third:test(b)
 ```
