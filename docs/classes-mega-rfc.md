@@ -23,7 +23,7 @@ class Point
 end
 
 local p = Point { x = 3, y = 4 }
-print(`Check out my cool point: {p}  length = {p:length()}`)
+print(`Check out my cool point: {p} length = {p:length()}`)
 ```
 ### Motivation
 
@@ -32,10 +32,10 @@ print(`Check out my cool point: {p}  length = {p:length()}`)
 
 ### Design
 
-Class definitions are a block construct, with the same assignment semantics as `function` and `local function` (See [Scoping](#scoping) below).
+Class definitions are a block construct, with the same assignment semantics as `function` and `local function` (see [Scoping](#scoping) below).
 `export class X` is allowed.
 
-Within a class block, two declarations are allowed: Fields and methods.
+Within a class block, two declarations are allowed: fields and methods.
 
 Public fields are introduced with the new `public` keyword.  Private fields are described in their own section of this document.
 
@@ -43,13 +43,16 @@ Class fields are not strictly required to have an annotation, but it is very str
 
 Methods are introduced with the familiar `function` keyword.  `public function f()` is also permitted. Both syntaxes declare public methods.
 
-Methods defined on class objects can be accessed either via `Class.method()` or `instance:method()` syntax.
+Regular methods can be accessed from the class object or from an instance through the three following ways:
+- `Class.method()` accesses the method through the class object.
+- `instance.method()` accesses the method through an instance.
+- `instance:method()` accesses the method through an instance and implicitly passes the instance as the first argument.
 
-If a method's first argument is named `self`, it should be invoked with the familiar `instance:method()` call syntax.  This is not strictly required, but the compiler and optimizers may deoptimize code that doesn't.  Type annotations on the `self` parameter are not allowed.
+If a regular method's first argument is named `self`, it should usually be invoked with the familiar `instance:method()` call syntax.  This is not strictly required, but the compiler and optimizers may deoptimize code that doesn't.  Type annotations on the `self` parameter are not allowed.
 
-If a method accepts no arguments or if its first argument is not named `self`, it should be invoked via `Class.method()` syntax.  This is the same as "static methods" from other languages.
+Regular methods whose first argument is not named self can be invoked through either the class object (`Class.method()`) or an instance (`instance.method()`).
 
-To create a new instance of a class, call the class object itself: `ClassName(args)`.  By default, it accepts one argument: A table that describes the initial values of all its properties.
+To create a new instance of a class, call the class object itself: `Class(args)`.  By default, it accepts one argument: A table that maps field names to their initial values.
 
 Classes can define the following Luau metamethods.  They all work just like they do on a metatable:
 
@@ -70,22 +73,22 @@ Classes can define the following Luau metamethods.  They all work just like they
 * `__len`
 * `__idiv`
 
-For forward-compatibility, it is a syntax error to define any other method whose name starts with two underscores.
+For forward compatibility, it is a syntax error to define any other method whose name starts with two underscores.
 
 ### Class Objects
 
 The action of evaluating a class definition statement creates a *class object*.
 A class object is a value that serves as a factory for instances of the class and as a namespace for any functions that are defined on the class.
 
-Class objects behave like class instances in most ways, but are always `const` and frozen.
+Class objects are frozen: their properties cannot be added, removed, or reassigned after the class definition is executed.
 
-Taking references to class methods via `ClassName.method` syntax is allowed so that classes can easily compose with existing popular APIs:
+Taking references to methods through dot syntax is allowed, whether through the class object or an instance, so that classes can easily compose with existing popular APIs:
 
 ```luau
 local n = pcall(SomeClass.getName, someClassInstance)
 ```
 
-To construct an instance of a class, call the class object.  By default, it accepts a single argument: a table-like value that contains initial values for all the fields.  While it will typically be most useful to pass a table literal, that isn't the only use.  For example, any class instance can be shallowly cloned by passing it to its class constructor: `local clone = MyClass(original)`.
+To construct an instance of a class, call the class object.  By default, it accepts a single argument: a table-like value that contains initial values for all the fields.  While it will typically be most useful to pass a table literal, that isn't the only use.  For classes that use the default constructor, an instance can be shallowly cloned by passing it to its class constructor: `local clone = MyClass(original)`.
 
 The top type of all class objects is named `class`.  `type()` and `typeof()` return `"class"` when passed a class object.
 
@@ -93,7 +96,7 @@ The top type of all class objects is named `class`.  `type()` and `typeof()` ret
 
 Class instances are a new type of value in the VM.  They are similar but not quite the same as tables.  They have no array part, for instance.
 
-`pairs`, `ipairs`, `getmetatable`, and `setmetatable` do not work on class instances.  They also cannot be iterated over with the generic `for` loop. (unless the class implements `__iter`)
+`pairs`, `ipairs`, `getmetatable`, and `setmetatable` do not work on class instances.  They also cannot be iterated over with the generic `for` loop unless the class implements `__iter`.
 
 Reading or writing a nonexistent class property raises an exception.  In contrast to tables, this makes it easy to disambiguate between a nonexistent property and a property whose value is nil.
 
@@ -110,7 +113,7 @@ type(inst) == "object"
 typeof(inst) == "object"
 ```
 
-Comparisons between object instances is the same as with tables: If `__eq` is not defined, object comparisons use physical (pointer) equality.  As with Lua, `__eq` is only invoked if both operands share the same definition.
+Comparisons between object instances are the same as with tables: If `__eq` is not defined, object comparisons use physical (pointer) equality.  As with Lua, `__eq` is only invoked if both operands share the same definition.
 
 ### The `class` library
 
@@ -261,7 +264,7 @@ end
 
 do
     -- is this accessing the outer Turtle (succeeds) or the hoisted inner Turtle (currently nil, would error)
-    local turtle = Turtle()
+    local turtle = Turtle {}
 
     ...
 
@@ -282,7 +285,7 @@ This is a really big feature that has lots of moving parts!
 
 We need to introduce multiple new contextual keywords: `class` and `public` to start and `private` later.  We also introduce two new top types `object` and `class`.
 
-Allowing code to grab unbound method references (ie `local m = o.someMethod`) seems risky because it opens the doorway to a lot of difficult-to-optimize dynamism, but it also makes a bunch of nice things like `pcall` work exactly the way developers expect.  We're making the bet here that this does not materially affect our ability to optimize more mundane attribute access or method calls.
+Allowing code to grab unbound method references (i.e., `local m = o.someMethod`) seems risky because it opens the doorway to a lot of difficult-to-optimize dynamism, but it also makes a bunch of nice things like `pcall` work exactly the way developers expect.  We're making the bet here that this does not materially affect our ability to optimize more mundane attribute access or method calls.
 
 The word `class` is doing triple duty under this RFC: It is a contextual keyword, the name of a top-level library, and the name of the top type for class objects.
 
@@ -323,7 +326,7 @@ local cat = Cat { species = "Felis catus", meowMult = 3 }
 
 ### Motivation
 
-Other languages with support for object-oriented programming support inheritance in some way. We (the Luau team) have even written libraries which would benefit from having classes with nominal inheritance. Inheritance also makes it easier to write more modular code and provides another guidepost for programmers coming from other languages. Additionally, most Lua and Luau libraries which provide object oriented programming affordances make implementation inheritance available in some way.
+Other languages with support for object-oriented programming support inheritance in some way. We (the Luau team) have even written libraries which would benefit from having classes with nominal inheritance. Inheritance also makes it easier to write more modular code and provides another guidepost for programmers coming from other languages. Additionally, most Lua and Luau libraries which provide object-oriented programming affordances make implementation inheritance available in some way.
 
 ### Syntax
 
@@ -358,9 +361,9 @@ local threedpoint = ThreeDPoint { x = 0, y = 0, z = 0 }
 local erroneous = ThreeDPoint { z = 1 } -- Type error.  x and y are uninitialized.  They will be nil at runtime.
 ```
 
-Subclasses are forbidden from redeclaring fields declared in their superclasses. Such a redeclared field would need to type invariantly against the superclass field to maintain soundness anyway. Additionally, this reduces ambiguity for programmers coming from other languages, such as C++, where shadowed fields exist independently (i.e. `A::field` vs. `B::field`, where `B` subclasses `A`). This restriction applies only to public fields.
+Subclasses are forbidden from redeclaring fields declared in their superclasses. Such a redeclared field would need to type invariantly against the superclass field to maintain soundness anyway. Additionally, this reduces ambiguity for programmers coming from other languages, such as C++, where shadowed fields exist independently (i.e., `A::field` vs. `B::field`, where `B` subclasses `A`). This restriction applies only to public fields.
 
-A subclass can redefine any method and most metamethods present in its superclass. However, the method declared in the subclass must be a subtype of the method in the superclass.  That is, a child class can override a parent class method with a function that is more permissive than that of the base class method, but not less.
+A subclass can redefine any method and most metamethods present in its superclass. However, the method declared in the subclass must be a subtype of the method in the superclass, unless the methods are static.  That is, a child class can override a parent class method with a function that is more permissive than that of the base class method, but not less.
 
 ```luau
 open class Base
@@ -408,15 +411,15 @@ Class instances are the same:
 
 ```luau
 local c = Child {}
-c.foo() // OK
+c.foo() -- ok
 ```
 
 Above, we mentioned that `__eq` between two class instances is only invoked if both operands share it. This rule is still followed in the presence of inheritance:
 
 ```luau
 open class Point
-    x: number
-    y: number
+    public x: number
+    public y: number
 
     function __eq(self, other)
         return self.x == other.x and self.y == other.y
@@ -424,24 +427,24 @@ open class Point
 end
 
 class NamedPoint extends Point
-    name: string
+    public name: string
 end
 
-local p = Point(0, 0)
-local np = NamedPoint(0, 0, "Bob")
+local p = Point { x = 0, y = 0 }
+local np = NamedPoint { x = 0, y = 0, name = "Bob" }
 
 print(p == np) -- invokes Point.__eq and evaluates to true, not a proof
 ```
 
 ### Overriding comparison metamethods
 
-Above, we specified that children classes can override most metamethods present on their base classes. The exceptions are the comparison metamethods `__eq`, `__lt`, and `__le`. We believe that the semantics of `__eq` are confusing enough to reason about to merit this restriction, and apply it to `__lt` and `__le` as well for consistency. We remain open to loosening this restriction in the future if it becomes clear that a good use case exists for overriding the comparison metamethods.
+Above, we specified that child classes can override most metamethods present on their base classes. The exceptions are the comparison metamethods `__eq`, `__lt`, and `__le`. We believe that the semantics of `__eq` are confusing enough to reason about to merit this restriction, and apply it to `__lt` and `__le` as well for consistency. We remain open to loosening this restriction in the future if it becomes clear that a good use case exists for overriding the comparison metamethods.
 
 To illustrate a potential point of confusion, consider the above `NamedPoint` example again.
 
 ```luau
 class NamedPoint extends Point
-    name: string
+    public name: string
 
     function __eq(self, other)
         return self.x == other.x and self.y == other.y and self.name == other.name
@@ -537,13 +540,32 @@ The reason for this is simple: Subtyping of the constructor is not at all guaran
 However, class objects are callable values, so they can be passed where a function is expected.  When compared against a function type, a class object obeys ordinary function subtyping rules:
 
 ```luau
-function initialize(factory: () -> Animal)
-     return factory()
+open class Point2D
+    public x: number
+    public y: number
+
+    function __init(self, x: number?, y: number?)
+        self.x = x or 0
+        self.y = y or 0
+    end
 end
 
-local a = if some_flag
-    then initialize(Cat)
-    else initialize(Elephant)
+class Point3D extends Point2D
+    public z: number
+
+    function __init(self, x: number?, y: number?, z: number?)
+        Point2D.__init(self, x, y)
+        self.z = z or 0
+    end
+end
+
+function initialize(factory: () -> Point2D)
+    return factory()
+end
+
+local p = if some_flag
+    then initialize(Point2D)
+    else initialize(Point3D)
 ```
 
 #### Typechecking overridden methods
@@ -565,20 +587,20 @@ class Cat extends Animal
 end
 ```
 
-We said previously that methods that are redefined in subclasses must subtype the superclass's version. The subtype test for `greet` (with the annotations we've added) goes as follows:
+We said previously that methods that are redefined in subclasses must subtype the superclass's version unless the methods are static. The subtype test for `greet` (with the annotations we've added) goes as follows:
 
 - `(self: Cat, name: string?) -> string <: (self: Animal, name: string) -> string`
 - `(self: Animal, name: string) <: (self: Cat, name: string?)` (method arguments are subtyped contravariantly)
 - `(self: Animal) <: (self: Cat)` (we subtype corresponding members of type packs)
 - `Animal </: Cat` Class types are always subtyped nominally. We define that superclasses do not subtype their subclasses, so this step fails.
 
-To allow subclasses to override methods and have them typecheck, we add a special case to the type checker for overridden methods. More specifically, if we are subtyping two class methods where the first argument is named `self` for both, we skip subtying the first argument. Then, the subtyping test for `greet` proceeds as follows:
+To allow subclasses to override methods and have them typecheck, we add a special case to the type checker for overridden methods. More specifically, if we are subtyping two regular methods where the first argument is named `self` for both, we skip subtyping the first argument. Then, the subtyping test for `greet` proceeds as follows:
 
 - `(self<Cat>, name: string?) -> string <: (self<Animal>, name: string) -> string` (we slightly abuse notation to use `<>` to annotate which version of `greet` is which)
 - `(name: string) <: (name: string?)` (we skip `self` and subtype the other method arguments contravariantly as normal)
-- `string <: string?` (this holds because the set of values represented by `string` is contained in the set of values represented by `string`)
+- `string <: string?` (this holds because the set of values represented by `string` is contained in the set of values represented by `string?`)
 
-We acknowledge the lack of a `self` type, which is necessary for methods that need to refer to the current class type even for subclasses. (eg to write a `function clone(self): self ... end`)  This can be proposed in another RFC.
+We acknowledge the lack of a `self` type, which is necessary for methods that need to refer to the current class type even for subclasses (e.g., to write a `function clone(self): self ... end`).  This can be proposed in another RFC.
 
 ### Drawbacks
 
@@ -588,7 +610,7 @@ Adding implementation inheritance reduces optimization opportunities involving c
 
 ```luau
 function callToString(a: Animal)
-    return a.__tostring()
+    return a:__tostring()
 end
 ```
 
@@ -613,17 +635,58 @@ In the future, we may also consider an `abstract` keyword, which would indicate 
 A possible sub-feature here is a method-level `open` keyword, which would opt a particular method into being possibly overridden by an inheriting class. For classes where every method is intended to be overridable, this is potentially wordy:
 ```luau
 local open class Point
-    public open function __init(self) end
-    public open function add(self, other) end
-    public open function length(self) end
+    public x: number
+    public y: number
+
+    public open function add(self, other: Point): Point
+        return Point { x = self.x + other.x, y = self.y + other.y }
+    end
+
+    public open function length(self): number
+        return math.sqrt(self.x ^ 2 + self.y ^ 2)
+    end
+
+    -- ...most methods in classes are usually open
 end
 ```
 
 If we were to implement such a feature, we would also need to decide whether the "openness" of a method is inherited or not. 
 
-Alternatively, methods could have `final` modifiers on them which opt them out of being overriden by an inheriting class.
+Alternatively, methods could have `final` modifiers on them which opt them out of being overridden by an inheriting class.
 
 It's worth noting here that the current design is not forwards compatible with opt-in overriding (`open` methods), while it is forwards compatible with opt-out overriding (`final` methods).
+
+#### Static Methods
+
+Currently, `__init` is the only static method, but we could additionally allow methods to be declared `static`, following the same static semantics as as described in the Constructors section. The special `self` parameter rules for regular methods, including the special handling during method subtyping, would not apply to static methods. All of their parameters would be treated as ordinary explicit parameters.
+
+```luau
+open class Point2D
+    public x: number
+    public y: number
+
+    static function lerp(a: Point2D, b: Point2D, t: number): Point2D
+        return Point2D {
+            x = math.lerp(a.x, b.x, t),
+            y = math.lerp(a.y, b.y, t)
+        }
+    end
+end
+
+class Point3D extends Point2D
+    public z: number
+
+    static function lerp(a: Point3D, b: Point3D, t: number): Point3D
+        return Point3D {
+            x = math.lerp(a.x, b.x, t),
+            y = math.lerp(a.y, b.y, t),
+            z = math.lerp(a.z, b.z, t)
+        }
+    end
+end
+```
+
+`__init` is special in that it is implicitly static and must have `self` as its first parameter, so `static` would not be applicable to it.
 
 ## Constructors
 
@@ -635,12 +698,12 @@ Add user-definable constructors to Luau classes.
 
 Above, we specified that all classes can be constructed by calling the class object with a mapping from fields to values as its sole argument.
 
-This is great for "plain old data" classes, and users with more exotic construction requirements could write their own static factory function, but that falls apart in the face of inheritance because a factory necessarily couples the actual class instance construction with the field initialization.
+This is great for "plain old data" classes, and users with more exotic construction requirements could write their own factory methods, but that falls apart in the face of inheritance because a factory necessarily couples the actual class instance construction with the field initialization.
 
 Concretely:
 
 ```luau
-class BasePoint
+open class BasePoint
     public x: number
     public y: number
 
@@ -667,17 +730,25 @@ This is a very well-known problem.  The well-known solution is constructors.
 We draw inspiration from Python and allow classes to replace the builtin constructor by defining an `__init` method:
 
 ```luau
-class A extends B
-    public x: number
+open class Vehicle
+    public model: string
 
-    function __init(self, x, y)
-        B.__init(self, x)
-        self.x = x * y
+    function __init(self, model: string)
+        self.model = model
+    end
+end
+
+class Car extends Vehicle
+    public running: boolean
+
+    function __init(self, model: string)
+        Vehicle.__init(self, model)
+        self.running = false
     end
 end
 ```
 
-If a class defines an `__init` function, it is understood to be a constructor.  Classes with user-defined constructors follow different rules.  We define class construction as follows:
+If a class defines an `__init` method, it is understood to be a constructor.  Classes with user-defined constructors follow different rules.  We define class construction as follows:
 
 Classes are still constructed by calling the class object.
 
@@ -687,9 +758,44 @@ Let `T` be a class object that defines a constructor.  When `T(...args)` is invo
 2. `T.__init(t, ...args)` is invoked.  
 3. `t` is produced as the result of the expression.
 
+`__init` is a static method, meaning it can only be accessed through its class, not through an instance.
+
+Static methods can be overridden by subclasses without requiring the overriding method's type to be a subtype of the superclass's version. This is because static methods cannot be called through instances, so overriding them does not affect instance method dispatch.
+
+Because `__init` is a static method, a subclass's constructor can ask for different arguments than its superclass's constructor:
+
+```luau
+open class Point2D
+    public x: number
+    public y: number
+
+    function __init(self, x: number, y: number)
+        self.x = x
+        self.y = y
+    end
+end
+
+class Point3D extends Point2D
+    public z: number
+
+    function __init(self, x: number, y: number, z: number)
+        Point2D.__init(self, x, y)
+        self.z = z
+    end
+end
+```
+
+This also means that, unlike regular methods, `__init` cannot be accessed from an instance:
+
+```luau
+function reset(self)
+    self:__init(0, 0) -- error: this object does not have a key named '__init'
+end
+```
+
 ### The Default Constructor
 
-If a class does not explicitly define a constructor, it is given a default constructor.  The default constructor takes a mapping from property name to value and initializes the newly-created class instance with those properties.  If no argument or `nil` are passed, the default constructor will raise an error.
+If a class does not explicitly define a constructor, it is given a default constructor.  The default constructor takes a mapping from property name to value and initializes the newly-created class instance with those properties.  If no argument or `nil` is passed, the default constructor will raise an error.
 
 In strict mode, it is a warning to leave fields uninitialized.
 
@@ -698,20 +804,20 @@ A class must define an explicit constructor if its base class defines one.  Atte
 If a class defines no constructor and inherits from another that also defines no constructor, the default constructor will initialize all fields of the class.  For example:
 
 ```luau
-open class BasePoint
+open class Point2D
     public x: number
     public y: number
 end
 
-class Point3D extends BasePoint
+class Point3D extends Point2D
     public z: number
 end
 
-local p2 = Point { x=3, y=4 }
+local p2 = Point2D { x=3, y=4 }
 local p3 = Point3D { x=1, y=2, z=3 }
 ```
 
-The default constructor is a real function just like any other and so it can be explicitly invoked if desired.
+The default constructor is a real constructor and can be explicitly invoked if desired.
 
 ```luau
 class Point
@@ -719,7 +825,7 @@ class Point
     public y: number
 
     function reset(self)
-        self:__init {x=0, y=0}
+        Point.__init(self, {x=0, y=0})
     end
 end
 ```
@@ -732,10 +838,10 @@ In order to make uninitialized data unobservable, constructors are required to f
 * A class must define a constructor if its base class defines one.
 * If a class has a base class, the class constructor must invoke its base class's constructor before reading or writing to `self` or any of its properties.
 * A constructor must unconditionally initialize all of its fields before it can pass `self` to any function.  
-    * The delegating call to the base class constructor is of course exempt from this.  `BaseClass.__init(self, args)`  
-    * This restriction also includes all method calls (eg `self:something()`)  
-    * As a special exception, fields whose types are supertypes of `nil` are exempt from this requirement and are always considered to have been implicitly initialized with `nil`.  Explicit initialization of such fields is of course permitted.  
-    * Additionally, any subexpression where `self` is explicitly cast is exempt from this. (eg `foo(self :: any)` or even `foo(self :: FooType)`)  We offer this as an intentional way for a developer to override the type system if they need to.  
+    * The delegating call to the base class constructor is of course exempt from this (`BaseClass.__init(self, args)`).
+    * This restriction also includes all method calls (e.g., `self:something()`).
+    * As a special exception, fields whose types are supertypes of `nil` are exempt from this requirement and are always considered to have been implicitly initialized with `nil`.  Explicit initialization of such fields is of course permitted.
+    * Additionally, any subexpression where `self` is explicitly cast is exempt from this. (e.g., `foo(self :: any)` or even `foo(self :: FooType)`).  We offer this as an intentional way for a developer to override the type system if they need to.
 * A constructor must not refer to any field before it has been initialized.
 
 Once the base class has been called and all fields are initialized, constructors can do anything.
@@ -771,7 +877,9 @@ Python does away with this in some cases via the `@dataclass` decorator.
 
 We could make field initialization more logical by adding C++-style initializer syntax.  We're already adding a lot of syntax and we don't think it's worth it for us.
 
-We considered constructing instances via a reserved `.new` static function, which would have been motivated by Lua libraries that effect objects.  We moved away from this because it sacrifices the ability for classes to define their own `.new` method, as is common today with metatable-based OOP.
+We considered constructing instances via a reserved `.new` static function, which would have been motivated by Lua libraries that create objects.  We moved away from this because it sacrifices the ability for classes to define their own `.new` method, as is common today with metatable-based OOP.
+
+We could make `__init` a regular (non-static) method, allowing it to be called through an instance using `self:__init()`. However, this would subject overridden constructors to the usual method signature compatibility rules. A subclass would therefore be unable to freely require additional or otherwise different arguments from its superclass's constructor. This makes constructors significantly more restrictive and awkward to use with inheritance. We consider this trade-off unfavorable, especially since the static `__init` can still be explicitly invoked through its class (e.g., `BaseClass.__init(self)`) when needed.
 
 ## Private Class Fields
 
@@ -779,9 +887,9 @@ We considered constructing instances via a reserved `.new` static function, whic
 
 We add private fields and methods.
 
-Throughout this PR, we use “properties” to mean the set of a class’s field and methods.
+Throughout this RFC, we use "properties" to mean the set of a class's fields and methods.
 
-```
+```luau
 class Point
     private _x: number
     private _y: number
@@ -813,9 +921,9 @@ Private properties are declared with the `private` keyword and must be prefixed 
 
 Private properties can only be accessed by the methods of the class in which they are defined. 
 
-Private properties are not visible outside the class in which they are declared. As a result, instances of classes with private fields can only be directly constructed within the class where they are declared. If such a class is to be instantiated elsewhere, it must define a constructor.
+Because private fields are not visible outside their declaring class, callers cannot initialize them through the default constructor. A class with private fields must therefore define an explicit constructor.
 
-Subclasses do not have access to their parent’s private properties. This means that private properties can be shadowed. A base class and a derived class can both have private properties `_x` that do not collide or interact in any way. A derived class can also define a public property `x` that "shadows" a base class's `_x` field.
+Subclasses do not have access to their parent's private properties. This means that private properties can be shadowed. A base class and a derived class can both have private properties `_x` that do not collide or interact in any way. A derived class can also define a public property `x` that "shadows" a base class's `_x` field.
 
 ### Motivation
 
@@ -827,7 +935,7 @@ There are two ways to afford this in Luau today, and both of them have problems:
 
 First, data can be hidden away inside a closure.  This is effective, but forces library authors into a particular coding style that isn't the most efficient: Every instance of every method is a distinct closure.
 
-```
+```luau
 function Counter()
     local private_count = 0
 
@@ -849,13 +957,13 @@ Roblox itself has used this technique and found itself forced to permanently pre
 
 ### Syntax
 
-Methods and fields can both be declared private by using the new `private` keyword. Private property names must be prefixed with “`_`”. A private field can only be accessed by methods of that class. Private methods can only be called by methods of that class. Static methods can also be private.
+Methods and fields can both be declared private by using the new `private` keyword. Private property names must be prefixed with "`_`". A private field can only be accessed by methods of that class. Private methods can only be called by methods of that class. Static methods can also be private.
 
 All fields must be declared with an access modifier, (at this time, either `public` or `private`).
 
 As is the case with public properties, using keywords as the names of private properties is forbidden.
 
-To avoid complications involved with the notion of a private metamethod or metatable and parsing ambiguity, declaring private property that begins with `__` is forbidden.
+To avoid complications involved with the notion of a private metamethod or metatable and parsing ambiguity, declaring a private property that begins with `__` is forbidden.
 
 Public fields will continue to be indicated with the `public` keyword. Methods with no access modifiers will continue to be interpreted as `public`. With the exception of metamethods, public properties may not begin with `_`. We considered having no keyword at all for non-private fields, but the lack of required separators between fields makes it difficult to introduce contextual keywords in the future, such as for `const` or `protected` fields.
 
@@ -865,25 +973,28 @@ We could theoretically elide the requirement that property names begin with `_`,
 
 This syntax also makes it easier to disambiguate between public and private properties, especially within large classes where a property access might be lexically far from where the property was declared.
 
-The `._` and `:_` operators collide with the syntax for indexing into a table with a key that begins with `_`. Within the body of a method, indexing notation (`t[“_propName”]`) must be used instead to access the property of a table prefixed with `_`. Outside method bodies, indexing for properties prefixed with `_` is available using the `.` and `:` operators as normal. 
+The `._` and `:_` operators collide with the syntax for indexing into a table with a key that begins with `_`. Within the body of a method, indexing notation (`t["_propName"]`) must be used instead to access the property of a table prefixed with `_`. Outside method bodies, indexing for properties prefixed with `_` is available using the `.` and `:` operators as normal. 
 
 While this restriction imposes some inconvenience, it does not restrict the semantic space of expressible programs in any way.
 
-A class’s private property names cannot shadow any of its or any ancestor’s public properties.
+A class's private property names cannot shadow any of its or any ancestor's public properties.
 
 ### Semantics
 
-Inside a method body, the private fields of any instance of the enclosing class (not just self) are available. This means in the following, the `__eq` metamethod can access `other`’s private properties. (Recall that the `__eq` metamethod is only invoked for two values of the same type).
+Inside a method body, the private fields of any instance of the enclosing class (not just self) are available. This means in the following, the `__eq` metamethod can access `other`'s private properties. (Recall that the `__eq` metamethod is only invoked if both operands share the same metamethod definition).
 
-```
+```luau
 open class Point
     private _x: number
     private _y: number
 
-    ...
+    function __init(self, x: number, y: number)
+        self._x = x
+        self._y = y
+    end
 
     -- Note that no annotation is required for 'other' here
-    function __eq(self: Point, other)
+    function __eq(self, other)
         return self._x == other._x and self._y == other._y
     end
 end
@@ -893,21 +1004,53 @@ end
 
 It is safe for private class properties to be shadowed, since child classes cannot access private fields and methods of their ancestors.
 
-An instance of a class has values for the private properties of every class that it is a member of. This means that instances of `Point` can still be compared to `ThreeDPoint`.
+```luau
+open class Foo
+    private _value: number
 
+    function __init(self, value: number)
+        self._value = value
+    end
+
+    function __eq(self, other)
+        return self._value == other._value
+    end
+end
+
+class Bar extends Foo
+    private _value: string
+
+    function __init(self, fooValue: number, barValue: string)
+        Foo.__init(self, fooValue)
+        self._value = barValue
+    end
+end
 ```
+
+An instance of a class contains the private fields declared by every class in its inheritance chain. This means that instances of `Point` can still be compared to `ThreeDPoint`.
+
+```luau
 class ThreeDPoint extends Point
     private _z: number
+
+    function __init(self, x: number, y: number, z: number)
+        Point.__init(self, x, y)
+        self._z = z
+    end
 end
 ```
 
 Type inference can also be extended so that private field access in a method body applies a subtyping constraint between the object being accessed and the enclosing class. In the above example, `other` would be inferred to have supertype `Point`.
 
-The operators `._` and `:_` allow child classes to shadow private properties with public ones:
+The `._` and `:_` operators also allow a derived class to declare a public property with the same logical name as a base class's private property, without making accesses to the private property ambiguous:
 
-```
+```luau
 open class Base
     private _x: number
+
+    function __init(self, x: number)
+        self._x = x
+    end
 
     function compare(self, other)
         return self._x == other._x
@@ -916,10 +1059,15 @@ end
 
 class Derived extends Base
     public x: number
+
+    function __init(self, baseX: number, x: number)
+        Base.__init(self, baseX)
+        self.x = x
+    end
 end
 
-local a = Base.new(...)
-local b = Derived.new(...)
+local a = Base(1)
+local b = Derived(1, 2)
 
 -- This unambiguously compares a._x and b._x
 local res = a:compare(b)
@@ -930,9 +1078,9 @@ local res = a:compare(b)
 We have two overarching goals for how constructors should interact with private fields:
 
 - Minimize how often instances can have uninitialized state  
-- Don’t make behavior too complex to reason about.
+- Don't make behavior too complex to reason about.
 
-To these ends, classes that have private properties must explicitly define a constructor.  The default constructor will raise a runtime exception when called.  This is necessary because the default constructor would otherwise need to initialize private fields--fields that users of the class shouldn't even be aware of\!
+To these ends, classes that have private fields must explicitly define a constructor.  The default constructor will raise a runtime exception when called.  This is necessary because the default constructor would otherwise need to initialize private fields—fields that users of the class shouldn't even be aware of\!
 
 Note that this restriction interacts with the existing requirement that if a base class defines a constructor, then any derived class must also do so. Consequently, if a class inherits from a base class with private fields, then it must now define a constructor.
 
@@ -952,9 +1100,13 @@ This is extremely tempting, but our requirement that private fields be able to s
 
 For instance, in the following code, the reference to `other.x` could either refer to a private field of a `Base` instance, a public field of some other class, or a table key:
 
-```
+```luau
 open class Base
     private x: number
+
+    function __init(self, x: number)
+        self.x = x
+    end
 
     function compare(self, other)
         return self.x == other.x
@@ -963,25 +1115,30 @@ end
 
 class Derived extends Base
     public x: number
+
+    function __init(self, baseX: number, x: number)
+        Base.__init(self, baseX)
+        self.x = x
+    end
 end
 
-local a = Base.new(...)
-local b = Derived.new(...)
+local a = Base(1)
+local b = Derived(1, 2)
 
 -- Should this compare Base.x to Base.x, or Base.x to Derived.x?
 local res = a:compare(b)
-local res2 = a:compare({x=5})
+local res2 = a:compare({ x = 5 })
 ```
 
 We could define that indexing always chooses the private field of the class enclosing the method, or that it always chooses a public field if available. 
 
 The first choice introduces a potential maintenance bug:
 
-```
+```luau
 open class BaseClass
     private x: number
 
-    function __init(self, x)
+    function __init(self, x: number)
         self.x = x
     end
 
@@ -990,7 +1147,7 @@ open class BaseClass
     end
 end
 
-class ThirdClass -- extends BaseClass
+class ThirdClass -- does not extend BaseClass (yet)
     public x: number
 
     function test(self, other: BaseClass)
@@ -1002,27 +1159,27 @@ class ThirdClass -- extends BaseClass
     end
 end
 
-local b = BaseClass.new(4)
-local third = ThirdClass.new { x=2 }
+local b = BaseClass(4)
+local third = ThirdClass { x=2 }
 
 third:test(b)
 ```
 
-As-written, this code would be completely fine:  When `third:test(b)` is invoked, the `Base.equalTo` method reads the private `x` field of `b` and compares it to the public `x` field of `third`.
+As written, this code would be completely fine:  When `third:test(b)` is invoked, the `Base.equalTo` method reads the private `x` field of `b` and compares it to the public `x` field of `third`.
 
 However, something spooky happens if the author updates the definition of `ThirdClass` to extend `BaseClass`: The `test` method does something completely different now *because the `equalTo` method now does something completely different*.
 
-Other languages, such as C++ resolve this ambiguity by using static type-casts to determine which class's field to use. This option isn't available to us, since Luau doesn't use types to resolve runtime ambiguity. In either case, the behavior of the cases above isn't immediately obvious to someone who isn't familiar with this particular corner of Luau.
+Other languages, such as C++, resolve this ambiguity by using static type-casts to determine which class's field to use. This option isn't available to us, since Luau doesn't use types to resolve runtime ambiguity. In either case, the behavior of the cases above isn't immediately obvious to someone who isn't familiar with this particular corner of Luau.
 
 While it is unfortunate to take `._` as a special operator, it hits an important sweet spot: It avoids this ambiguity entirely while allowing developers to continue using the familiar convention of prefixing nonpublic fields with underscores.
 
-Asking authors to write `o["_foo"]` every once and awhile seems like a worthy tradeoff.
+Asking authors to write `o["_foo"]` every once in a while seems like a worthy tradeoff.
 
 #### Secret Property Names
 
 Something we considered was replacing private field labels with secret opaque key values.  For instance:
 
-```
+```luau
 class A
     #x: number
 
@@ -1042,6 +1199,10 @@ const x_symbol = {}
 class A
     [x_symbol]: number
 
+    function __init(self)
+        self[x_symbol] = 0
+    end
+
     function get_x(self)
         return self[x_symbol]
     end
@@ -1052,7 +1213,7 @@ The reasoning goes that, if you can't iterate over the object, then you can't ge
 
 However, this approach raises an issue: `x_symbol` could now be visible from another module. To mitigate this, each class could maintain a mapping of private property names to key values, with some extra information in the keys to prevent collisions:
 
-```
+```luau
 -- module1.luau
 class A
     #x: number
@@ -1072,7 +1233,7 @@ class A
     function __init(self) self.#x = 1 end
     function printX(self)
         local n = math.random()
-        local obj = if n > 0.67 then self elseif n > 0.33 then module.A.new() else B.new()
+        local obj = if n > 0.67 then self elseif n > 0.33 then module.A() else B()
         print(obj.#x)
     end
 end
@@ -1094,25 +1255,25 @@ class B [private_props: { main_B_x = {} }]
 end
 
 class A [private_props: { main_A_x = {} }]
-    [private_props[main_A_x]]: number
-    function __init(self) self[A.private_props[main_A_x]] = 1 end
+    [A.private_props.main_A_x]: number
+    function __init(self) self[A.private_props.main_A_x] = 1 end
     function printX(self)
         local n = math.random()
-        local obj = if n > 0.67 then self elseif n > 0.33 then module.A.new() else B.new()
-        print(obj[A.private_props[main_A_x]]) -- errors if obj isn't an instance of main.A
+        local obj = if n > 0.67 then self elseif n > 0.33 then module.A() else B()
+        print(obj[A.private_props.main_A_x]) -- errors if obj isn't an instance of main.A
     end
 end
 ```
 
 Property access on a private field `a.#x` where `a` is an instance of `A` would: construct the key for `private_props` by concatenating the chunk name, class name, and prop name (say `init_A_x`), index into `A.private_props` for the opaque key value, and use that key value to finally index into `a`.
 
-This approach would have the advantage that we wouldn’t need to check that `a` is an instance of the correct class at runtime, but introduces added complexity, not to mention the added runtime and memory cost of a mapping to hold the opaque key values. 
+This approach would have the advantage that we wouldn't need to check that `a` is an instance of the correct class at runtime, but introduces added complexity, not to mention the added runtime and memory cost of a mapping to hold the opaque key values. 
 
 #### Property rewriting
 
 Another idea we considered was a rewrite rule for properties whose names follow some convention.  Like `_foo`.  We would extend the language to automatically rewrite each such property with a module-local, anonymous name that is unutterable elsewhere.  For instance:
 
-```sql
+```luau
 export a = { _privateKey = 0 }
 export b = a._privateKey
 a._privateKey += 1
@@ -1134,15 +1295,15 @@ We considered allowing private field access on only `self`, but this is quite re
 
 #### Module-specific `private` fields
 
-One possibility was for `private` fields to be accessible from throughout the module in which they’re defined, but this permissiveness seems more appropriate for something like a `friend` access modifier, and the Luau VM would require significant reworking to make this work.
+One possibility was for `private` fields to be accessible from throughout the module in which they're defined, but this permissiveness seems more appropriate for something like a `friend` access modifier, and the Luau VM would require significant reworking to make this work.
 
 #### Private constructors
 
 We considered adding private constructors, declared via `private __init` and invoked via `._new`.
 
-If a class defines a private method `__init` or has at least one private property, the class would instead have a private builtin static method `new`, which could be used by other methods of the class.  Concretely:
+If a class defines a private method `__init` or has at least one private property, the class would instead have a private builtin static method `_new`, which could be used by other methods of the class.  Concretely:
 
-```
+```luau
 class Point
     private _x: number
     private _y: number
@@ -1155,22 +1316,28 @@ end
 
 We've decided not to implement this at this time because such a private constructor can only be called by public methods of the class, so the encapsulation benefit here is pretty minor.  In order to offer more, we would have to introduce some mechanism for a symbol to be private to a larger organizational unit like a package. We are opting not to open this particular can of worms just yet.
 
+In the current proposal, classes with private fields must define an explicit constructor, and instances are constructed by calling the class directly, so this feature will have to be rethought before it could be reconsidered.
+
 #### Protected fields
 
 In the future, we may add `protected` fields that are accessible to classes which inherit from the class in which they are declared. Note that the syntax we have chosen is compatible with `protected` if we also prefix `protected` fields with `_`:
 
-```
-class Point
+```luau
+open class Point
     protected _x: number
     protected _y: number
+
+    function __init(self, x: number, y: number)
+        self._x = x
+        self._y = y
+    end
 end
 
 class ThreeDPoint extends Point
     protected _z: number
     
-    function __init(self, x, y, z):
-        self._x = x
-        self._y = y
+    function __init(self, x: number, y: number, z: number)
+        Point.__init(self, x, y)
         self._z = z
     end
 end
@@ -1186,8 +1353,8 @@ This appendix contains considerations that are related more to the underlying im
 These are performance-related bonuses that fall out of implementing classes.
 
 * A construct with a fixed shape and a completely locked-down metatable will open up optimization opportunities that could improve performance:
-    * If a value is known to be an instance of a particular class, the bytecode compiler should be able optimize method calls to skip the whole `__index` metamethod process and instead generate code to directly call the correct method.
-    * By the same token, method calls can be inlined more aggressively.  Particularly self-method calls eg `self:SomeOtherMethod()`
+    * If a value is known to be an instance of a particular class, the bytecode compiler should be able to optimize method calls to skip the whole `__index` metamethod process and instead generate code to directly call the correct method.
+    * By the same token, method calls can be inlined more aggressively.  Particularly self-method calls (e.g., `self:SomeOtherMethod()`)
     * Field accesses can compile to a simple integral table offset so that the VM doesn't need to do a hashtable lookup as the program runs.
     * Since every instance of a class has the same set of properties, we can split the hash table: The set of fields can be associated with the class and instances only need to carry the values of those fields.  We think this can improve performance by improving cache locality.
 
@@ -1211,7 +1378,7 @@ For v1, type inference does not attempt to track fields that are initialized wit
 
 Here, we describe a possible implementation strategy.
 
-### `GET/SETCLASSFIELD`
+### `GET/SETPRIVATEFIELD`
 
 Accessing private fields can be implemented via a pair of new `GET/SETPRIVATEFIELD` (actual name TBD) instructions. They are emitted if and only if the bytecode compiler observes `._` or `:_`, and will have roughly the following format:
 
@@ -1225,6 +1392,6 @@ Accessing private fields can be implemented via a pair of new `GET/SETPRIVATEFIE
 
 We restrict our usage of AUX to just 16 bits to leave room for potential future changes.
 
-At runtime, `GET/SETPRIVATEFIELD` will perform a tag check to ensure that `B` is both a class object and an instance of the correct class. Since `._` and `:_` can only occur inside class method bodies, the bytecode compiler can statically determine which class an instance should belong to.
+At runtime, `GET/SETPRIVATEFIELD` will perform a tag check on `B`. For instance properties, `B` must be an instance of the expected class; for static properties, `B` must be the expected class object. Since `._` and `:_` can only occur inside class method bodies, the bytecode compiler can statically determine which class an instance should belong to.
 
 To facilitate statically computing the index of private properties, we will add a `TValue` array to `LuauObject` that will hold the values of private fields, and another `TValue` array to `LuauClass` to hold the values of private static members (currently only methods). The indices into each array are known at compile time since classes cannot access the private properties of their ancestors.  
