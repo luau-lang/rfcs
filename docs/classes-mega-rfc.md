@@ -23,7 +23,8 @@ class Point
 end
 
 local p = Point { x = 3, y = 4 }
-print(`Check out my cool point: {p} length = {p:length()}`)
+print(`Check out my cool point: {p}`)
+print(`Length: {p:length()}`)
 ```
 ### Motivation
 
