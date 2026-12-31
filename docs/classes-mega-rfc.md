@@ -1317,7 +1317,7 @@ end
 
 We've decided not to implement this at this time because such a private constructor can only be called by public methods of the class, so the encapsulation benefit here is pretty minor.  In order to offer more, we would have to introduce some mechanism for a symbol to be private to a larger organizational unit like a package. We are opting not to open this particular can of worms just yet.
 
-In the current proposal, classes with private fields must define an explicit constructor, and instances are constructed by calling the class directly, so this feature will have to be rethought before it could be reconsidered.
+In the current proposal, classes with private fields must define an explicit constructor, and instances are constructed by calling the class directly, so this feature would have to be rethought before it could be reconsidered.
 
 #### Protected fields
 
