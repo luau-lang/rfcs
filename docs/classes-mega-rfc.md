@@ -188,7 +188,7 @@ end
 ```
 
 One divergence from functions is that we do not support defining a class within an existing table: `class SomeTable.SomeClass ... end`.
-The current design is entirely forwards compatible with this if desired in the future.
+The current design is entirely forward-compatible with this if desired in the future.
 
 ### Scoping
 
@@ -199,7 +199,7 @@ The statement `class X ... end` assigns the class object to the binding `X` if o
 Just as with `local function`, a `local class X` will shadow an earlier local named `X`.
 
 A divergence from functions is that we do not support anonymous classes.
-We do not see a compelling use case yet, but the current design is entirely forwards compatible with anonymous classes if desired in the future.
+We do not see a compelling use case yet, but the current design is entirely forward-compatible with anonymous classes if desired in the future.
 
 An example:
 
@@ -629,7 +629,7 @@ Instead of offering an `open` keyword to allow inheritance, we could follow in J
 
 We considered a `super` keyword, but found the justification for it to be very weak.  The developer can just write the actual name of the base class.  Additionally, we would have to answer some very awkward questions about what happens when the script defines another symbol named `super`. (which seems like a pretty good variable name!)
 
-In the future, we may also consider an `abstract` keyword, which would indicate a class which cannot be directly instantiated. Such a class could define concrete methods, but the class would need to be inherited from for those methods to be called. `abstract` classes could also define `abstract` methods which defining classes are required to implement. The current design is forwards compatible with `abstract class`.
+In the future, we may also consider an `abstract` keyword, which would indicate a class which cannot be directly instantiated. Such a class could define concrete methods, but the class would need to be inherited from for those methods to be called. `abstract` classes could also define `abstract` methods which defining classes are required to implement. The current design is forward-compatible with `abstract class`.
 
 #### Method-level `open` or `final`
 
@@ -655,7 +655,7 @@ If we were to implement such a feature, we would also need to decide whether the
 
 Alternatively, methods could have `final` modifiers on them which opt them out of being overridden by an inheriting class.
 
-It's worth noting here that the current design is not forwards compatible with opt-in overriding (`open` methods), while it is forwards compatible with opt-out overriding (`final` methods).
+It's worth noting here that the current design is not forward-compatible with opt-in overriding (`open` methods), while it is forward-compatible with opt-out overriding (`final` methods).
 
 #### Static Methods
 
@@ -1288,7 +1288,7 @@ export b = a[_privateKey]
 a[_privateKey] += 1
 ```
 
-This is quite easy to implement and works orthogonally to classes, but is a significant backwards-compatibility break.
+This is quite easy to implement and works orthogonally to classes, but is a significant backward compatibility break.
 
 #### Restrict private field access to `self`
 
