@@ -538,25 +538,25 @@ initialize(Cat) -- type error
 
 The reason for this is simple: Subtyping of the constructor is not at all guaranteed.
 
-However, class objects are callable values, so they can be passed where a function is expected.  When compared against a function type, a class object obeys ordinary function subtyping rules:
+However, class objects are callable values, so they can be passed where a function is expected.  When compared against a function type, a class object's call signature (determined by its constructor) is checked using ordinary function subtyping rules.
 
 ```luau
 open class Point2D
     public x: number
     public y: number
 
-    function __init(self, x: number?, y: number?)
-        self.x = x or 0
-        self.y = y or 0
+    function __init(self)
+        self.x = 0
+        self.y = 0
     end
 end
 
 class Point3D extends Point2D
     public z: number
 
-    function __init(self, x: number?, y: number?, z: number?)
-        Point2D.__init(self, x, y)
-        self.z = z or 0
+    function __init(self)
+        Point2D.__init(self)
+        self.z = 0
     end
 end
 
