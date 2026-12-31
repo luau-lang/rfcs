@@ -495,7 +495,7 @@ Notably, refinements triggered by `class.is` say a little bit more with inherita
 
 ```luau
 function foo(a: Animal)
-    if class.is(a, Cat)
+    if class.is(a, Cat) then
         -- a : Cat
     else
         -- a : Animal & ~Cat
