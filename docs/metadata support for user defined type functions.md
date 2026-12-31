@@ -189,6 +189,12 @@ local name = evil_scary_black_cat.name
 | ------------- | ------------- | ------------- |
 | `setmetadata(metadata: typemetadata?)` | `()` | sets the function's metadata to `metadata`; if `metadata` is nil, clears the function's metadata; errors if called on an alias type |
 
+#### Intersection `type` instance
+
+| Instance Methods | Return Type | Description |
+| ------------- | ------------- | ------------- |
+| `setmetadata(metadata: typemetadata?)` | `()` | sets the intersection's metadata to `metadata`; if `metadata` is nil, clears the intersection's metadata; errors if called on an alias type |
+
 #### Extern `type` instance
 
 | Instance Methods | Return Type | Description |
