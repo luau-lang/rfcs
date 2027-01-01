@@ -182,6 +182,7 @@ local name = evil_scary_black_cat.name
 | `setmetadata(metadata: typemetadata?)` | `()` | sets the table's metadata to `metadata`; if `metadata` is nil, clears the table's metadata; errors if called on an alias type |
 | `propertymetadata(key: type)` | `typemetadata?` | returns the metadata for the property; if the key does not exist or has no metadata, returns nil; if called on an alias type the returned `typemetadata` is immutable |
 | `setpropertymetadata(key: type, metadata: typemetadata?)` | `()` | sets the metadata of the property to `metadata`; if `metadata` is nil, clears the property's metadata; errors if the key does not exist or if called on an alias type |
+| `properties()` | `{[type]: { read: type?, write: type?, metadata: typemetadata? } }` | returns a table mapping property keys to a table with that contains respective read and write types and the property's metadata |
 
 #### Function `type` instance
 
@@ -200,6 +201,7 @@ local name = evil_scary_black_cat.name
 | Instance Methods | Return Type | Description |
 | ------------- | ------------- | ------------- |
 | `propertymetadata(key: type)` | `typemetadata?` | returns an immutable `typemetadata` for the `property`; if the key does not exist or has no metadata, returns nil |
+| `properties()` | `{[type]: { read: type, write: type, metadata: typemetadata? } }` | returns a table mapping extern property keys to a table with their respective read and write types  |
 
 ### Internal changes to type metadata locations
 
